@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProAudio Studio</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Menu Bar -->
+<header class="menu-bar">
+    <div class="app-logo">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <circle cx="11" cy="11" r="9" stroke="#e94560" stroke-width="2"/>
+            <path d="M7 11 Q11 5 15 11 Q11 17 7 11Z" fill="#e94560"/>
+            <circle cx="11" cy="11" r="2" fill="#fff"/>
+        </svg>
+        ProAudio
+    </div>
+    <nav class="menu-nav">
+        <div class="menu-group">
+            <button class="menu-btn">File</button>
+            <div class="menu-dropdown">
+                <button onclick="app.newProject()">New Project <kbd>Ctrl+N</kbd></button>
+                <button onclick="document.getElementById('file-project-open').click()">Open Project... <kbd>Ctrl+O</kbd></button>
+                <button onclick="app.saveProject()">Save Project <kbd>Ctrl+S</kbd></button>
+                <div class="sep"></div>
+                <button onclick="document.getElementById('file-import').click()">Import Audio...</button>
+                <button onclick="exportManager.showDialog()">Export As... <kbd>Ctrl+E</kbd></button>
+            </div>
+        </div>
+        <div class="menu-group">
+            <button class="menu-btn">Edit</button>
+            <div class="menu-dropdown">
+                <button onclick="app.undo()">Undo <kbd>Ctrl+Z</kbd></button>
+                <button onclick="app.redo()">Redo <kbd>Ctrl+Y</kbd></button>
+                <div class="sep"></div>
+                <button onclick="app.cutClip()">Cut Clip <kbd>Ctrl+X</kbd></button>
+                <button onclick="app.copyClip()">Copy Clip <kbd>Ctrl+C</kbd></button>
+                <button onclick="app.pasteClip()">Paste Clip <kbd>Ctrl+V</kbd></button>
+                <button onclick="app.deleteSelected()">Delete <kbd>Del</kbd></button>
+                <div class="sep"></div>
+                <button onclick="app.selectAll()">Select All <kbd>Ctrl+A</kbd></button>
+                <button onclick="app.deselectAll()">Deselect All <kbd>Esc</kbd></button>
+            </div>
+        </div>
+        <div class="menu-group">
+            <button class="menu-btn">Track</button>
+            <div class="menu-dropdown">
+                <button onclick="app.addTrack()">Add Audio Track</button>
+                <button onclick="app.duplicateSelectedTrack()">Duplicate Track</button>
+                <button onclick="app.removeSelectedTrack()">Remove Track</button>
+                <div class="sep"></div>
+                <button onclick="app.muteAll()">Mute All Tracks</button>
+                <button onclick="app.unmuteAll()">Unmute All Tracks</button>
+            </div>
+        </div>
+        <div class="menu-group">
+            <button class="menu-btn">View</button>
+            <div class="menu-dropdown">
+                <button onclick="app.zoomIn()">Zoom In <kbd>+</kbd></button>
+                <button onclick="app.zoomOut()">Zoom Out <kbd>-</kbd></button>
+                <button onclick="app.zoomFit()">Zoom to Fit <kbd>F</kbd></button>
+                <div class="sep"></div>
+                <button onclick="app.scrollToPlayhead()">Scroll to Playhead</button>
+            </div>
+        </div>
+    </nav>
+    <div class="menu-right">
+        <div class="cpu-indicator" id="cpu-indicator">
+            <span class="cpu-dot"></span> READY
+        </div>
+    </div>
+</header>
+
+<!-- Toolbar -->
+<div class="toolbar">
+    <!-- Tool Buttons -->
+    <div class="tool-group" id="tool-group">
+        <button class="tool-btn active" data-tool="select" title="Select/Move Tool (V)">
+            <svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1 L1 13 L4.5 9.5 L7 14.5 L9 13.5 L6.5 8.5 L12 8.5Z" fill="currentColor"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="razor" title="Razor Cut Tool (C)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 14 L12 2" stroke="currentColor" stroke-width="2"/><path d="M11 1 L15 1 L15 5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="fade" title="Fade Tool (W)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><path d="M1 13 Q5 2 15 2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M1 13 L15 13" stroke="currentColor" stroke-width="1" opacity="0.4"/></svg>
+        </button>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- Transport Controls -->
+    <div class="transport">
+        <button class="transport-btn" id="btn-to-start" title="Go to Start (Home)">
+            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="2" height="12" fill="currentColor"/><path d="M13 1 L5 7 L13 13Z" fill="currentColor"/></svg>
+        </button>
+        <button class="transport-btn" id="btn-stop" title="Stop (Esc)">
+            <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="currentColor"/></svg>
+        </button>
+        <button class="transport-btn btn-play" id="btn-play" title="Play / Pause (Space)">
+            <svg width="12" height="14" viewBox="0 0 12 14" id="icon-play"><path d="M1 1 L11 7 L1 13Z" fill="currentColor"/></svg>
+            <svg width="12" height="14" viewBox="0 0 12 14" id="icon-pause" style="display:none"><rect x="1" y="1" width="4" height="12" fill="currentColor"/><rect x="7" y="1" width="4" height="12" fill="currentColor"/></svg>
+        </button>
+        <button class="transport-btn btn-record" id="btn-record" title="Record (R)">
+            <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg>
+        </button>
+        <button class="transport-btn" id="btn-loop" title="Toggle Loop (L)">
+            <svg width="16" height="14" viewBox="0 0 16 14"><path d="M2 4 Q2 1 5 1 L11 1 Q14 1 14 4 L14 10 Q14 13 11 13 L5 13 Q2 13 2 10" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M12 4 L14 2 L14 6Z" fill="currentColor"/><path d="M4 10 L2 12 L2 8Z" fill="currentColor"/></svg>
+        </button>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- Time Display -->
+    <div class="time-display">
+        <div class="time-value" id="time-display">0:00.000</div>
+        <div class="time-label">POSITION</div>
+    </div>
+    <div class="time-display">
+        <div class="time-value" id="duration-display">0:00.000</div>
+        <div class="time-label">DURATION</div>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- BPM -->
+    <div class="bpm-control">
+        <label class="ctrl-label">BPM</label>
+        <input type="number" id="bpm-input" class="bpm-input" value="120" min="20" max="300" step="1">
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- Zoom -->
+    <div class="zoom-control">
+        <label class="ctrl-label">ZOOM</label>
+        <button class="icon-btn" id="zoom-out-btn" title="Zoom Out (-)">−</button>
+        <input type="range" id="zoom-slider" min="10" max="1000" step="5" value="100">
+        <button class="icon-btn" id="zoom-in-btn" title="Zoom In (+)">+</button>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- Master Volume -->
+    <div class="master-vol-control">
+        <label class="ctrl-label">MASTER</label>
+        <svg class="vol-icon" width="14" height="12" viewBox="0 0 14 12"><path d="M1 4 L1 8 L4 8 L8 11 L8 1 L4 4Z" fill="currentColor"/><path d="M10 3 Q13 6 10 9" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <input type="range" id="master-volume" min="0" max="100" value="80">
+        <span class="vol-label" id="master-vol-label">80%</span>
+    </div>
+</div>
+
+<!-- Main Editor -->
+<div class="editor-main" id="editor-main">
+    <!-- Track Headers -->
+    <div class="track-headers" id="track-headers">
+        <div class="track-headers-ruler-spacer"></div>
+        <div class="track-header-list" id="track-header-list"></div>
+        <div class="add-track-area">
+            <button class="add-track-btn" id="add-track-btn">+ Add Track</button>
+        </div>
+    </div>
+
+    <!-- Timeline Area -->
+    <div class="timeline-area" id="timeline-area">
+        <div class="ruler-wrap" id="ruler-wrap">
+            <canvas id="ruler-canvas" class="ruler-canvas"></canvas>
+        </div>
+        <div class="tracks-scroll" id="tracks-scroll">
+            <div class="tracks-content" id="tracks-content">
+                <!-- Track rows injected here -->
+            </div>
+            <div class="playhead" id="playhead"></div>
+            <div class="selection-overlay" id="selection-overlay"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Panel -->
+<div class="bottom-panel" id="bottom-panel">
+    <div class="panel-resize" id="panel-resize"></div>
+    <div class="panel-tabs">
+        <button class="panel-tab active" data-tab="mixer">Mixer</button>
+        <button class="panel-tab" data-tab="eq">EQ</button>
+        <button class="panel-tab" data-tab="effects">Effects</button>
+        <button class="panel-tab" data-tab="ai">AI Voice</button>
+        <button class="panel-tab" data-tab="spectrum">Spectrum</button>
+    </div>
+    <div class="panel-body">
+
+        <!-- Mixer -->
+        <div class="panel-page active" id="page-mixer">
+            <div class="mixer-scroll">
+                <div class="mixer-strips" id="mixer-strips">
+                    <div class="mixer-master">
+                        <div class="strip-name">MASTER</div>
+                        <div class="vu-meters">
+                            <div class="vu-col">
+                                <div class="vu-bar-wrap"><div class="vu-bar" id="vu-master-l"></div></div>
+                                <span class="vu-label">L</span>
+                            </div>
+                            <div class="vu-col">
+                                <div class="vu-bar-wrap"><div class="vu-bar" id="vu-master-r"></div></div>
+                                <span class="vu-label">R</span>
+                            </div>
+                        </div>
+                        <div class="fader-wrap">
+                            <input type="range" class="v-fader" id="master-fader" min="0" max="100" value="80" orient="vertical">
+                        </div>
+                        <div class="strip-db" id="master-db">0 dB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EQ -->
+        <div class="panel-page" id="page-eq">
+            <div class="eq-wrap">
+                <div class="eq-header">
+                    <span class="eq-track-label">Track: <span id="eq-track-name">—</span></span>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="eq-enabled" checked>
+                        <span class="toggle-track"></span>
+                        EQ Active
+                    </label>
+                    <button class="btn-xs" onclick="effectsChain.resetEQ()">Reset</button>
+                </div>
+                <div class="eq-graph">
+                    <canvas id="eq-canvas" class="eq-canvas"></canvas>
+                    <div class="eq-freq-axis">
+                        <span>20</span><span>50</span><span>100</span><span>200</span>
+                        <span>500</span><span>1k</span><span>2k</span><span>5k</span>
+                        <span>10k</span><span>20k</span>
+                    </div>
+                </div>
+                <div class="eq-bands" id="eq-bands">
+                    <!-- Generated by effectsChain.buildEQUI() -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Effects -->
+        <div class="panel-page" id="page-effects">
+            <div class="effects-wrap">
+                <div class="effect-row" id="fx-reverb">
+                    <div class="fx-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="fx-reverb-on">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                    <div class="fx-name">Reverb</div>
+                    <div class="fx-params">
+                        <div class="fx-param"><label>Room</label><input type="range" id="fx-reverb-room" min="0" max="100" value="30"><span id="fx-reverb-room-v">30</span></div>
+                        <div class="fx-param"><label>Damp</label><input type="range" id="fx-reverb-damp" min="0" max="100" value="50"><span id="fx-reverb-damp-v">50</span></div>
+                        <div class="fx-param"><label>Mix</label><input type="range" id="fx-reverb-mix" min="0" max="100" value="20"><span id="fx-reverb-mix-v">20</span></div>
+                    </div>
+                </div>
+                <div class="effect-row" id="fx-compressor">
+                    <div class="fx-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="fx-comp-on">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                    <div class="fx-name">Compressor</div>
+                    <div class="fx-params">
+                        <div class="fx-param"><label>Threshold</label><input type="range" id="fx-comp-thresh" min="-60" max="0" value="-24"><span id="fx-comp-thresh-v">-24</span></div>
+                        <div class="fx-param"><label>Ratio</label><input type="range" id="fx-comp-ratio" min="1" max="20" value="4"><span id="fx-comp-ratio-v">4:1</span></div>
+                        <div class="fx-param"><label>Attack</label><input type="range" id="fx-comp-attack" min="0" max="200" value="10"><span id="fx-comp-attack-v">10ms</span></div>
+                        <div class="fx-param"><label>Release</label><input type="range" id="fx-comp-release" min="10" max="1000" value="250"><span id="fx-comp-release-v">250ms</span></div>
+                        <div class="fx-param"><label>Knee</label><input type="range" id="fx-comp-knee" min="0" max="40" value="6"><span id="fx-comp-knee-v">6</span></div>
+                    </div>
+                </div>
+                <div class="effect-row" id="fx-delay">
+                    <div class="fx-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="fx-delay-on">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                    <div class="fx-name">Delay</div>
+                    <div class="fx-params">
+                        <div class="fx-param"><label>Time</label><input type="range" id="fx-delay-time" min="1" max="100" value="25"><span id="fx-delay-time-v">250ms</span></div>
+                        <div class="fx-param"><label>Feedback</label><input type="range" id="fx-delay-fb" min="0" max="90" value="30"><span id="fx-delay-fb-v">30</span></div>
+                        <div class="fx-param"><label>Mix</label><input type="range" id="fx-delay-mix" min="0" max="100" value="20"><span id="fx-delay-mix-v">20</span></div>
+                    </div>
+                </div>
+                <div class="effect-row" id="fx-distortion">
+                    <div class="fx-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="fx-dist-on">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                    <div class="fx-name">Distortion</div>
+                    <div class="fx-params">
+                        <div class="fx-param"><label>Drive</label><input type="range" id="fx-dist-drive" min="0" max="100" value="0"><span id="fx-dist-drive-v">0</span></div>
+                        <div class="fx-param"><label>Tone</label><input type="range" id="fx-dist-tone" min="0" max="100" value="50"><span id="fx-dist-tone-v">50</span></div>
+                        <div class="fx-param"><label>Mix</label><input type="range" id="fx-dist-mix" min="0" max="100" value="100"><span id="fx-dist-mix-v">100</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Voice -->
+        <div class="panel-page" id="page-ai">
+            <div class="ai-wrap">
+
+                <!-- Provider selector -->
+                <div class="provider-bar">
+                    <span class="ctrl-label">AI PROVIDER</span>
+                    <div class="provider-btns" id="provider-btns">
+                        <button class="provider-btn active" data-provider="elevenlabs">ElevenLabs</button>
+                        <button class="provider-btn" data-provider="fish">Fish Audio <span class="badge-free">FREE</span></button>
+                        <button class="provider-btn" data-provider="local">Local XTTS <span class="badge-free">FREE</span></button>
+                    </div>
+                </div>
+
+                <!-- Per-provider config -->
+                <div class="prov-config active" id="prov-config-elevenlabs">
+                    <div class="api-row">
+                        <label>API Key:</label>
+                        <input type="password" id="el-api-key" class="api-input" placeholder="ElevenLabs API key...">
+                        <button class="btn-sm" onclick="aiVoice.saveKey('elevenlabs')">Save</button>
+                        <button class="btn-sm" onclick="aiVoice.loadVoices()">Load Voices</button>
+                        <a href="https://elevenlabs.io" target="_blank" class="link-sm">Free signup ↗</a>
+                    </div>
+                </div>
+                <div class="prov-config" id="prov-config-fish">
+                    <div class="api-row">
+                        <label>API Key:</label>
+                        <input type="password" id="fish-api-key" class="api-input" placeholder="Fish Audio API key...">
+                        <button class="btn-sm" onclick="aiVoice.saveKey('fish')">Save</button>
+                        <button class="btn-sm" onclick="aiVoice.loadVoices()">Load Voices</button>
+                        <a href="https://fish.audio" target="_blank" class="link-sm">Free signup ↗</a>
+                    </div>
+                </div>
+                <div class="prov-config" id="prov-config-local">
+                    <div class="api-row">
+                        <label>Server URL:</label>
+                        <input type="text" id="local-url" class="api-input" value="http://localhost:7860" style="font-family:monospace">
+                        <button class="btn-sm" onclick="aiVoice.testLocalConnection()">Test</button>
+                        <button class="btn-sm" onclick="aiVoice.loadVoices()">Load Speakers</button>
+                        <button class="btn-sm" onclick="aiVoice.toggleSetupGuide()">Setup Guide</button>
+                    </div>
+                    <div class="setup-guide" id="local-setup-guide">
+                        <p><strong>One-time setup (Python 3.10+):</strong></p>
+                        <div class="code-block">pip install TTS fastapi uvicorn soundfile</div>
+                        <div class="code-block">python local-server/server.py</div>
+                        <p class="hint-text">First run downloads XTTS-v2 (~2 GB). GPU recommended but CPU works.</p>
+                        <p class="hint-text">Drop <code>.wav</code> reference files into <code>local-server/samples/</code> then click Load Speakers.</p>
+                    </div>
+                </div>
+
+                <!-- Sub-tabs -->
+                <div class="ai-tabs">
+                    <button class="ai-tab active" data-aitab="tts">Text-to-Speech</button>
+                    <button class="ai-tab" data-aitab="clone">Voice Cloning</button>
+                    <button class="ai-tab" data-aitab="trainer">Voice Trainer</button>
+                </div>
+
+                <div class="ai-body">
+
+                    <!-- TTS -->
+                    <div class="ai-page active" id="aitab-tts">
+                        <div class="tts-row">
+                            <div class="tts-selects">
+                                <div class="form-field">
+                                    <label>Voice</label>
+                                    <select id="ai-voice-select" class="select-input"><option value="">— load voices first —</option></select>
+                                </div>
+                                <div class="form-field" id="model-field">
+                                    <label>Model</label>
+                                    <select id="el-model" class="select-input">
+                                        <option value="eleven_multilingual_v2">Multilingual v2</option>
+                                        <option value="eleven_monolingual_v1">English v1</option>
+                                        <option value="eleven_turbo_v2_5">Turbo v2.5 (fast)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field" id="language-field" style="display:none">
+                                    <label>Language</label>
+                                    <select id="local-language" class="select-input">
+                                        <option value="en">English</option><option value="es">Spanish</option>
+                                        <option value="fr">French</option><option value="de">German</option>
+                                        <option value="it">Italian</option><option value="pt">Portuguese</option>
+                                        <option value="zh">Chinese</option><option value="ja">Japanese</option>
+                                        <option value="ko">Korean</option><option value="ru">Russian</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="voice-params" id="el-voice-params">
+                                <div class="form-field"><label>Stability <span id="el-stab-v">50</span>%</label><input type="range" id="el-stability" min="0" max="100" value="50"></div>
+                                <div class="form-field"><label>Similarity <span id="el-sim-v">75</span>%</label><input type="range" id="el-similarity" min="0" max="100" value="75"></div>
+                                <div class="form-field"><label>Style <span id="el-style-v">0</span>%</label><input type="range" id="el-style" min="0" max="100" value="0"></div>
+                            </div>
+                        </div>
+                        <textarea id="tts-text" class="tts-textarea" placeholder="Type your text here to convert to speech..."></textarea>
+                        <div class="tts-actions">
+                            <button class="btn-primary" onclick="aiVoice.generateSpeech(false)">Generate &amp; Preview</button>
+                            <button class="btn-accent" onclick="aiVoice.generateSpeech(true)">Add to Track</button>
+                            <span class="status-msg" id="tts-status"></span>
+                        </div>
+                    </div>
+
+                    <!-- Clone -->
+                    <div class="ai-page" id="aitab-clone">
+                        <div class="clone-wrap">
+                            <h4>Clone a Voice</h4>
+                            <p class="hint-text" id="clone-hint">Upload audio samples of the voice to clone.</p>
+                            <div id="clone-form-main">
+                                <div class="clone-form">
+                                    <div class="form-row"><label>Voice Name</label><input type="text" id="clone-name" class="text-input" placeholder="My Voice Clone"></div>
+                                    <div class="form-row" id="clone-desc-row"><label>Description</label><input type="text" id="clone-desc" class="text-input" placeholder="Optional"></div>
+                                    <div class="drop-zone" id="clone-drop-zone">
+                                        <div class="drop-icon">🎤</div>
+                                        <p>Drop audio files here or <span class="link-text" onclick="document.getElementById('clone-files').click()">browse</span></p>
+                                        <p class="hint-text">WAV, MP3, M4A supported</p>
+                                    </div>
+                                    <input type="file" id="clone-files" multiple accept="audio/*" style="display:none">
+                                    <div id="clone-file-list" class="file-list"></div>
+                                    <button class="btn-primary" onclick="aiVoice.cloneVoice()">Create Voice Clone</button>
+                                    <span class="status-msg" id="clone-status"></span>
+                                </div>
+                            </div>
+                            <div id="local-clone-info" style="display:none">
+                                <p class="hint-text">For Local XTTS, place a <code>.wav</code> reference file in <code>local-server/samples/</code> then click Load Speakers — no upload needed.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trainer -->
+                    <div class="ai-page" id="aitab-trainer">
+                        <div class="trainer-wrap">
+                            <h4>Voice Trainer</h4>
+                            <p class="hint-text">Record yourself saying each phrase to build a high-quality voice dataset for cloning.</p>
+                            <div class="trainer-body">
+                                <div class="phrase-display" id="trainer-phrase">Press "Next Phrase" to begin.</div>
+                                <div class="trainer-controls">
+                                    <button class="btn-sm" onclick="aiVoice.nextPhrase()">Next Phrase</button>
+                                    <button class="btn-record-sm" id="trainer-rec-btn" onclick="aiVoice.toggleTrainerRecord()">⏺ Record</button>
+                                    <button class="btn-sm" onclick="aiVoice.playTrainerBack()">▶ Playback</button>
+                                    <button class="btn-sm btn-green" onclick="aiVoice.savePhraseSample()">✓ Save Sample</button>
+                                </div>
+                                <div class="trainer-waveform-wrap">
+                                    <canvas id="trainer-wave-canvas" class="trainer-wave"></canvas>
+                                </div>
+                                <div class="trainer-progress">
+                                    <div class="progress-info">Samples recorded: <strong id="trainer-count">0</strong> / 15</div>
+                                    <div class="progress-bar-wrap"><div class="progress-fill" id="trainer-prog-fill"></div></div>
+                                </div>
+                                <button class="btn-primary" id="trainer-submit-btn" onclick="aiVoice.submitTrainerSamples()" disabled>Submit for Cloning</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Spectrum Analyzer -->
+        <div class="panel-page" id="page-spectrum">
+            <div class="spectrum-wrap">
+                <canvas id="spectrum-canvas" class="spectrum-canvas"></canvas>
+                <div class="spectrum-labels">
+                    <span>20Hz</span><span>100Hz</span><span>500Hz</span>
+                    <span>1kHz</span><span>5kHz</span><span>20kHz</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="export-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>Export Audio</h2>
+            <button class="modal-x" onclick="exportManager.closeDialog()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row"><label>Format</label>
+                <select id="exp-format">
+                    <option value="wav">WAV (Lossless)</option>
+                    <option value="mp3">MP3</option>
+                    <option value="ogg">OGG Vorbis</option>
+                </select>
+            </div>
+            <div class="form-row" id="exp-quality-row"><label>Quality</label>
+                <select id="exp-quality">
+                    <option value="320">320 kbps (Best)</option>
+                    <option value="256">256 kbps</option>
+                    <option value="192">192 kbps</option>
+                    <option value="128">128 kbps</option>
+                </select>
+            </div>
+            <div class="form-row"><label>Sample Rate</label>
+                <select id="exp-samplerate">
+                    <option value="44100">44100 Hz (CD Quality)</option>
+                    <option value="48000">48000 Hz (Professional)</option>
+                    <option value="96000">96000 Hz (High-Res)</option>
+                </select>
+            </div>
+            <div class="form-row"><label>Channels</label>
+                <select id="exp-channels">
+                    <option value="2">Stereo</option>
+                    <option value="1">Mono</option>
+                </select>
+            </div>
+            <div class="form-row"><label>Normalize</label>
+                <input type="checkbox" id="exp-normalize" checked> Normalize output to -0.1 dBFS
+            </div>
+            <div class="form-row"><label>Export Range</label>
+                <label><input type="radio" name="exp-range" value="all" checked> Full project</label>
+                <label><input type="radio" name="exp-range" value="sel"> Selection only</label>
+            </div>
+            <div class="form-row"><label>Filename</label>
+                <input type="text" id="exp-filename" class="text-input" value="export">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="exportManager.closeDialog()">Cancel</button>
+            <button class="btn-primary" onclick="exportManager.doExport()">Export</button>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Modal -->
+<div class="modal-overlay" id="progress-modal">
+    <div class="modal modal-sm">
+        <div class="modal-header"><h3 id="progress-title">Processing...</h3></div>
+        <div class="modal-body">
+            <div class="progress-bar-wrap"><div class="progress-fill" id="modal-progress"></div></div>
+            <p id="progress-msg" class="hint-text">Please wait...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="file-import" accept="audio/*" multiple style="display:none">
+<input type="file" id="file-project-open" accept=".prao" style="display:none">
+
+<!-- Scripts (CDN first, then local modules) -->
+<script>
+// Polyfill for lamejs load error handling
+window.lamejsLoaded = false;
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"
+        onload="window.lamejsLoaded=true" onerror="console.warn('lamejs not loaded, MP3 export unavailable')"></script>
+<script src="js/audio-engine.js"></script>
+<script src="js/waveform-renderer.js"></script>
+<script src="js/effects-chain.js"></script>
+<script src="js/export-manager.js"></script>
+<script src="js/ai-voice.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

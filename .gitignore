@@ -1,0 +1,18 @@
+# User voice samples (personal audio files — not committed)
+local-server/samples/*
+!local-server/samples/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
